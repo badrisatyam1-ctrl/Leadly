@@ -97,6 +97,16 @@
   var input = shadow.querySelector(".lw-input");
   var send = shadow.querySelector(".lw-send");
 
+  function preconnect() {
+    if (document.head.querySelector('link[rel="preconnect"][data-leadly]')) return;
+    var link = document.createElement("link");
+    link.rel = "preconnect";
+    link.href = apiBase;
+    link.crossOrigin = "";
+    link.dataset.leadly = "true";
+    document.head.appendChild(link);
+  }
+
   function setStatus(text) {
     statusEl.textContent = text || "";
     statusEl.style.display = text ? "block" : "none";
@@ -263,6 +273,8 @@
     button.setAttribute("aria-label", state.open ? "Close chat" : "Open chat");
     if (state.open) startConversation();
   });
+  button.addEventListener("pointerenter", preconnect);
+  button.addEventListener("focus", preconnect);
 
   form.addEventListener("submit", function (event) {
     event.preventDefault();
