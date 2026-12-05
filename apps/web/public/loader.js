@@ -36,6 +36,7 @@
     ws: null,
     open: false,
     connecting: false,
+    queuedMessages: [],
     currentAgentTurn: null,
   };
 
@@ -152,7 +153,9 @@
     if (state.ws && state.ws.readyState === WebSocket.OPEN) return;
     if (state.connecting) return;
     state.connecting = true;
-    setReady(false);
+    input.disabled = false;
+    send.disabled = false;
+    endButton.disabled = true;
     setStatus("Connecting...");
 
     try {
@@ -198,6 +201,9 @@
             visitorToken: state.visitorToken,
           }),
         );
+        while (state.queuedMessages.length) {
+          ws.send(JSON.stringify({ type: "user_msg", text: state.queuedMessages.shift() }));
+        }
       });
 
       ws.addEventListener("message", function (event) {
@@ -240,19 +246,25 @@
       ws.addEventListener("close", function () {
         state.connecting = false;
         if (state.ended) return;
-        setReady(false);
+        input.disabled = false;
+        send.disabled = false;
+        endButton.disabled = true;
         setStatus("Chat disconnected. Reopen to reconnect.");
       });
 
       ws.addEventListener("error", function () {
         state.connecting = false;
-        setReady(false);
-        setStatus("Could not connect.");
+        input.disabled = false;
+        send.disabled = false;
+        endButton.disabled = true;
+        setStatus("Could not connect. Messages will retry when reopened.");
       });
     } catch (err) {
       state.connecting = false;
-      setReady(false);
-      setStatus("Could not start chat.");
+      input.disabled = false;
+      send.disabled = false;
+      endButton.disabled = true;
+      setStatus("Could not connect. Messages will retry when reopened.");
       console.error("[Leadly]", err);
     }
   }
@@ -261,15 +273,24 @@
     state.open = !state.open;
     panel.dataset.open = String(state.open);
     button.setAttribute("aria-label", state.open ? "Close chat" : "Open chat");
-    if (state.open) startConversation();
+    if (state.open) {
+      input.disabled = false;
+      send.disabled = false;
+      startConversation();
+    }
   });
 
   form.addEventListener("submit", function (event) {
     event.preventDefault();
     var text = input.value.trim();
-    if (!text || !state.ws || state.ws.readyState !== WebSocket.OPEN) return;
+    if (!text) return;
     appendMessage("user", text);
     input.value = "";
+    if (!state.ws || state.ws.readyState !== WebSocket.OPEN) {
+      state.queuedMessages.push(text);
+      setStatus("Connecting...");
+      return;
+    }
     state.ws.send(JSON.stringify({ type: "user_msg", text: text }));
   });
 
