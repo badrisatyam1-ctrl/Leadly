@@ -20,14 +20,6 @@
 
   var visitorStorageKey = "leadly:visitor:" + agentId;
   var visitorExternalId = localStorage.getItem(visitorStorageKey);
-  if (!visitorExternalId) {
-    visitorExternalId =
-      "v-" +
-      Date.now().toString(36) +
-      "-" +
-      Math.random().toString(36).slice(2, 10);
-    localStorage.setItem(visitorStorageKey, visitorExternalId);
-  }
 
   var state = {
     config: null,
@@ -156,6 +148,15 @@
     setStatus("Connecting...");
 
     try {
+      // Do not create a lasting identifier until the visitor actually opens chat.
+      if (!visitorExternalId) {
+        visitorExternalId =
+          "v-" +
+          Date.now().toString(36) +
+          "-" +
+          Math.random().toString(36).slice(2, 10);
+        localStorage.setItem(visitorStorageKey, visitorExternalId);
+      }
       var visitorRes = await fetch(
         apiBase + "/api/widget/visitor?agentId=" + encodeURIComponent(agentId),
         {
